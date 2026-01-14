@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scanner a Google Sheets</title>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align: center; background-color: #f0f2f5; margin: 0; padding: 20px; }
+        #reader { width: 100%; max-width: 500px; margin: 20px auto; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.1); background: white; }
+        #mensaje { margin: 20px auto; max-width: 500px; padding: 15px; border-radius: 8px; display: none; font-weight: bold; animation: fadein 0.5s; }
+        .success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+        h2 { color: #1a73e8; }
+    </style>
+</head>
+<body>
+
+    <h2>Registro de Asistencia</h2>
+    <div id="reader"></div>
+    <div id="mensaje"></div>
+
+    <script>
+        // --- CONFIGURACIÓN ---
+        // Pega aquí la URL que obtuviste de Google Apps Script
+        const URL_GOOGLE_APP_SCRIPT = "TU_URL_AQUI"; 
+
+        function onScanSuccess(decodedText) {
+            html5QrcodeScanner.pause(); // Pausa para no leer mil veces
+            
+            const ahora = new Date().toLocaleString("es-ES");
+            const mensajeDiv = document.getElementById('mensaje');
+
+            // Enviar a Google Sheets
+            fetch(URL_GOOGLE_APP_SCRIPT, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ codigo: decodedText, fecha: ahora })
+            })
+            .then(() => {
+                mensajeDiv.className = "success";
+                mensajeDiv.style.display = "block";
+                mensajeDiv.innerText = `¡ÉXITO! \n Código: ${decodedText} \n Registrado: ${ahora}`;
+
+                // Reiniciar escáner tras 3 segundos
+                setTimeout(() => {
+                    mensajeDiv.style.display = "none";
+                    html5QrcodeScanner.resume();
+                }, 3000);
+            })
+            .catch(err => {
+                alert("Error de conexión");
+                html5QrcodeScanner.resume();
+            });
+        }
+
+        const html5QrcodeScanner = new Html5QrcodeScanner(
+            "reader", { 
+                fps: 10, 
+                qrbox: {width: 250, height: 150},
+                rememberLastUsedCamera: true
+            }
+        );
+        html5QrcodeScanner.render(onScanSuccess);
+    </script>
+</body>
+</html>
